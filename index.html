@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Neha Mann</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Caveat:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after {
+      margin: 0; padding: 0; box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #050504;
+      --text: #c8c3b8;
+      --dim: #38362f;
+      --mid: #6b6659;
+      --human: #d4b896;
+      --border: #171714;
+      --human-font: 'Caveat', cursive;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Share Tech Mono', monospace;
+      min-height: 100vh;
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    /* Infinite dot grid */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: radial-gradient(circle, #1e1c17 1px, transparent 1px);
+      background-size: 36px 36px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Grain */
+    .grain {
+      position: fixed;
+      inset: -50%;
+      width: 200%;
+      height: 200%;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.035;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-size: 256px 256px;
+      animation: grain 0.4s steps(1) infinite;
+    }
+
+    @keyframes grain {
+      0%   { transform: translate(0, 0); }
+      12%  { transform: translate(-4%, -2%); }
+      25%  { transform: translate(3%, 4%); }
+      37%  { transform: translate(-2%, 1%); }
+      50%  { transform: translate(4%, -3%); }
+      62%  { transform: translate(-3%, 2%); }
+      75%  { transform: translate(1%, -4%); }
+      87%  { transform: translate(-4%, 3%); }
+    }
+
+    /* Ink canvas */
+    #ink {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 99;
+    }
+
+    /* Cursor */
+    #cur {
+      position: fixed;
+      width: 5px;
+      height: 5px;
+      background: var(--human);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 200;
+      transform: translate(-50%, -50%);
+      mix-blend-mode: screen;
+    }
+
+    /* Side lines */
+    .vl, .vr {
+      position: fixed;
+      top: 0;
+      width: 1px;
+      height: 100vh;
+      background: linear-gradient(to bottom, transparent 0%, var(--border) 15%, var(--border) 85%, transparent 100%);
+      pointer-events: none;
+      z-index: 5;
+    }
+    .vl { left: 40px; opacity: 0.6; }
+    .vr { right: 40px; opacity: 0.3; }
+
+    /* ─── WORD & CHAR SPANS ─── */
+    /* These are the atomic units that transform on touch */
+
+    .w {
+      display: inline-block;
+      cursor: none;
+      transition:
+        font-family 0.28s cubic-bezier(0.23, 1, 0.32, 1),
+        color 0.22s ease,
+        transform 0.28s ease;
+    }
+    .w:hover {
+      font-family: var(--human-font);
+      color: var(--human);
+      transform: rotate(-1.2deg) translateY(-1px);
+    }
+
+    /* Character-level — for the hero name */
+    .ch {
+      display: inline-block;
+      cursor: none;
+      transition:
+        font-family 0.22s cubic-bezier(0.23, 1, 0.32, 1),
+        color 0.18s ease,
+        transform 0.22s ease;
+    }
+    .ch:hover {
+      font-family: var(--human-font);
+      color: var(--human);
+      transform: rotate(-2deg) translateY(-2px) scale(1.06);
+    }
+
+    /* Lighter touch for body/desc text */
+    .w-light {
+      display: inline-block;
+      cursor: none;
+      transition:
+        font-family 0.28s cubic-bezier(0.23, 1, 0.32, 1),
+        color 0.22s ease;
+    }
+    .w-light:hover {
+      font-family: var(--human-font);
+      color: var(--mid);
+    }
+
+    /* ─── NAV ─── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 50;
+      padding: 28px 56px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .nav-logo {
+      font-size: 10px;
+      letter-spacing: 0.3em;
+      color: var(--dim);
+      text-decoration: none;
+      text-transform: uppercase;
+      cursor: none;
+    }
+
+    nav ul {
+      list-style: none;
+      display: flex;
+      gap: 36px;
+    }
+
+    nav ul a {
+      font-size: 9px;
+      letter-spacing: 0.3em;
+      color: var(--dim);
+      text-decoration: none;
+      text-transform: uppercase;
+      cursor: none;
+      transition: color 0.25s;
+    }
+    nav ul a:hover { color: var(--mid); }
+
+    /* ─── MAIN ─── */
+    main {
+      position: relative;
+      z-index: 10;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 0 56px;
+    }
+
+    /* ─── HERO ─── */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 120px 0 80px;
+      position: relative;
+    }
+
+    @keyframes appear {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero-eye {
+      font-size: 9px;
+      letter-spacing: 0.45em;
+      color: var(--dim);
+      text-transform: uppercase;
+      margin-bottom: 52px;
+      opacity: 0;
+      animation: appear 0.8s 0.2s forwards;
+    }
+
+    .hero-name {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: clamp(56px, 9.5vw, 108px);
+      font-weight: 400;
+      line-height: 0.92;
+      color: var(--text);
+      margin-bottom: 40px;
+      cursor: none;
+      min-height: 1.1em;
+    }
+
+    .hero-tag {
+      font-size: clamp(12px, 1.7vw, 15px);
+      color: var(--mid);
+      line-height: 2.3;
+      max-width: 420px;
+      cursor: none;
+      opacity: 0;
+      animation: appear 0.8s 1.6s forwards;
+    }
+
+    .hero-concept {
+      margin-top: 56px;
+      font-size: 9px;
+      letter-spacing: 0.5em;
+      color: var(--dim);
+      text-transform: uppercase;
+      opacity: 0;
+      animation: appear 0.8s 2s forwards;
+    }
+
+    .hero-scroll {
+      position: absolute;
+      bottom: 40px;
+      left: 0;
+      font-size: 8px;
+      letter-spacing: 0.4em;
+      color: var(--dim);
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      opacity: 0;
+      animation: appear 0.8s 2.2s forwards;
+    }
+    .hero-scroll::before {
+      content: '';
+      display: block;
+      width: 32px;
+      height: 1px;
+      background: var(--dim);
+    }
+
+    /* ─── SECTIONS ─── */
+    .sec { padding: 100px 0; }
+
+    .sec-lbl {
+      font-size: 8px;
+      letter-spacing: 0.55em;
+      color: var(--dim);
+      text-transform: uppercase;
+      margin-bottom: 60px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    .sec-lbl::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ─── PROJECTS ─── */
+    .proj-list { list-style: none; }
+
+    .proj {
+      padding: 28px 0;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr 88px;
+      gap: 20px;
+      cursor: none;
+      position: relative;
+    }
+    .proj:last-child { border-bottom: 1px solid var(--border); }
+
+    .proj::after {
+      content: '→';
+      position: absolute;
+      right: 0;
+      top: 28px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      color: var(--human);
+      opacity: 0;
+      transform: translateX(8px);
+      transition: opacity 0.3s, transform 0.3s;
+    }
+    .proj:hover::after { opacity: 1; transform: translateX(0); }
+
+    .proj-name {
+      display: block;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: clamp(17px, 2.7vw, 26px);
+      font-weight: 400;
+      color: var(--text);
+      margin-bottom: 10px;
+      line-height: 1.3;
+    }
+
+    .proj-desc {
+      font-size: 11px;
+      color: var(--dim);
+      line-height: 1.85;
+      max-width: 460px;
+    }
+
+    .proj-tag {
+      font-size: 8px;
+      letter-spacing: 0.2em;
+      color: var(--dim);
+      text-transform: uppercase;
+      padding-top: 4px;
+      opacity: 0.5;
+      align-self: start;
+      justify-self: end;
+      text-align: right;
+      line-height: 1.7;
+    }
+
+    /* ─── RECOGNITION ─── */
+    .rec-list { list-style: none; }
+
+    .rec {
+      padding: 20px 0;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr 48px;
+      gap: 16px;
+      cursor: none;
+    }
+    .rec:last-child { border-bottom: 1px solid var(--border); }
+
+    .rec-title {
+      display: block;
+      font-size: 13px;
+      color: var(--text);
+      margin-bottom: 5px;
+      line-height: 1.5;
+    }
+
+    .rec-sub {
+      font-size: 9px;
+      color: var(--dim);
+      letter-spacing: 0.08em;
+      line-height: 1.6;
+    }
+
+    .rec-yr {
+      font-size: 9px;
+      color: var(--dim);
+      opacity: 0.3;
+      align-self: center;
+      justify-self: end;
+      letter-spacing: 0.08em;
+    }
+
+    /* ─── CONTACT ─── */
+    .contact {
+      padding: 100px 0 180px;
+      text-align: center;
+    }
+
+    .contact-lbl {
+      font-size: 8px;
+      letter-spacing: 0.55em;
+      color: var(--dim);
+      text-transform: uppercase;
+      margin-bottom: 52px;
+    }
+
+    .contact-email {
+      font-size: clamp(18px, 3.2vw, 38px);
+      color: var(--text);
+      text-decoration: none;
+      display: block;
+      cursor: none;
+      line-height: 1.4;
+    }
+
+    .contact-links {
+      display: flex;
+      gap: 44px;
+      justify-content: center;
+      margin-top: 44px;
+    }
+    .contact-links a {
+      font-size: 9px;
+      letter-spacing: 0.3em;
+      color: var(--dim);
+      text-decoration: none;
+      text-transform: uppercase;
+      cursor: none;
+      transition: color 0.25s;
+    }
+    .contact-links a:hover { color: var(--mid); }
+
+    /* ─── SCROLL REVEAL ─── */
+    .rise {
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 0.9s ease, transform 0.9s ease;
+    }
+    .rise.on { opacity: 1; transform: translateY(0); }
+
+    .hero-inner { }
+  </style>
+</head>
+<body>
+
+  <div class="grain"></div>
+  <canvas id="ink"></canvas>
+  <div id="cur"></div>
+  <div class="vl"></div>
+  <div class="vr"></div>
+
+  <nav>
+    <a href="#top" class="nav-logo">NM</a>
+    <ul>
+      <li><a href="#work">Work</a></li>
+      <li><a href="#rec">Recognition</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+  </nav>
+
+  <main>
+
+    <section class="hero" id="top">
+      <div class="hero-inner">
+        <p class="hero-eye">Senior Product Designer &middot; Microsoft</p>
+        <h1 class="hero-name" id="hname">&nbsp;</h1>
+        <p class="hero-tag" id="htag">I build human-centered,<br>AI-powered experiences.</p>
+        <p class="hero-concept">AI design for humans.</p>
+      </div>
+      <p class="hero-scroll">Scroll</p>
+    </section>
+
+    <section class="sec" id="work">
+      <p class="sec-lbl rise">Selected Work</p>
+      <ul class="proj-list">
+
+        <li class="proj rise">
+          <div>
+            <span class="proj-name">Copilot for Video</span>
+            <p class="proj-desc">Conversational UX to consume only the moments that matter in long videos</p>
+          </div>
+          <span class="proj-tag">Microsoft</span>
+        </li>
+
+        <li class="proj rise">
+          <div>
+            <span class="proj-name">Suggested Actions in WXP</span>
+            <p class="proj-desc">Word, Excel, Powerpoint app homes as a destination for planning the day</p>
+          </div>
+          <span class="proj-tag">Microsoft</span>
+        </li>
+
+        <li class="proj rise">
+          <div>
+            <span class="proj-name">Points of Interest</span>
+            <p class="proj-desc">Extract and highlight key moments on the timeline of long videos</p>
+          </div>
+          <span class="proj-tag">Microsoft</span>
+        </li>
+
+        <li class="proj rise">
+          <div>
+            <span class="proj-name">Auto-Chaptering</span>
+            <p class="proj-desc">Intelligent sectioning of videos into meaningful chapters</p>
+          </div>
+          <span class="proj-tag">Microsoft</span>
+        </li>
+
+        <li class="proj rise">
+          <div>
+            <span class="proj-name">Cura</span>
+            <p class="proj-desc">How can we curate site-specific exhibitions from a community-built archive?</p>
+          </div>
+          <span class="proj-tag">iOS&nbsp;&middot;&nbsp;Client</span>
+        </li>
+
+        <li class="proj rise">
+          <div>
+            <span class="proj-name">Cope</span>
+            <p class="proj-desc">How can we help patients &amp; caregivers cope with Sickle Cell Disease?</p>
+          </div>
+          <span class="proj-tag">UX&nbsp;&middot;&nbsp;Client</span>
+        </li>
+
+        <li class="proj rise">
+          <div>
+            <span class="proj-name">Skinscape</span>
+            <p class="proj-desc">What does 'personalization' mean for skincare users?</p>
+          </div>
+          <span class="proj-tag">UX/UI&nbsp;&middot;&nbsp;Academic</span>
+        </li>
+
+        <li class="proj rise">
+          <div>
+            <span class="proj-name">Gifting Health</span>
+            <p class="proj-desc">How can design make healthy gifting alternatives preferable?</p>
+          </div>
+          <span class="proj-tag">Packaging&nbsp;&middot;&nbsp;Client</span>
+        </li>
+
+        <li class="proj rise">
+          <div>
+            <span class="proj-name">Un-tradition</span>
+            <p class="proj-desc">What does the trajectory of a tradition tell us?</p>
+          </div>
+          <span class="proj-tag">AR&nbsp;&middot;&nbsp;Academic</span>
+        </li>
+
+      </ul>
+    </section>
+
+    <section class="sec" id="rec">
+      <p class="sec-lbl rise">Recognition &amp; Publications</p>
+      <ul class="rec-list">
+
+        <li class="rec rise">
+          <div>
+            <span class="rec-title">Design Against Gender-Based Violence</span>
+            <p class="rec-sub">Presenter &middot; UN Women, World Design Organization</p>
+          </div>
+          <span class="rec-yr">2020</span>
+        </li>
+
+        <li class="rec rise">
+          <div>
+            <span class="rec-title">Outstanding Student of the Year</span>
+            <p class="rec-sub">University of Cincinnati</p>
+          </div>
+          <span class="rec-yr">2020</span>
+        </li>
+
+        <li class="rec rise">
+          <div>
+            <span class="rec-title">Teaching Design Strategy for Social Impact</span>
+            <p class="rec-sub">Published &middot; DRS Conference, Brisbane, Australia</p>
+          </div>
+          <span class="rec-yr">2020</span>
+        </li>
+
+        <li class="rec rise">
+          <div>
+            <span class="rec-title">Mediating Piatt Park</span>
+            <p class="rec-sub">Published &middot; DMI 2020, Toronto</p>
+          </div>
+          <span class="rec-yr">2020</span>
+        </li>
+
+        <li class="rec rise">
+          <div>
+            <span class="rec-title">From Self-Advocacy to Public History</span>
+            <p class="rec-sub">Published &middot; DMI 2020, Toronto</p>
+          </div>
+          <span class="rec-yr">2020</span>
+        </li>
+
+        <li class="rec rise">
+          <div>
+            <span class="rec-title">Curatorial Groupware</span>
+            <p class="rec-sub">Published &middot; IASDR 2019, Manchester</p>
+          </div>
+          <span class="rec-yr">2019</span>
+        </li>
+
+        <li class="rec rise">
+          <div>
+            <span class="rec-title">Discovery in Agile CX Cycles</span>
+            <p class="rec-sub">Co-presenter &middot; Digital CX Meetup</p>
+          </div>
+          <span class="rec-yr"></span>
+        </li>
+
+      </ul>
+    </section>
+
+    <section class="contact" id="contact">
+      <p class="contact-lbl rise">Say hello</p>
+      <a href="mailto:nehamanndesign@gmail.com" class="contact-email rise" id="cemail">
+        nehamanndesign@gmail.com
+      </a>
+      <div class="contact-links rise">
+        <a href="https://www.linkedin.com/in/nehamann" target="_blank" rel="noopener">LinkedIn</a>
+        <a href="https://medium.com/@nehamanndesign" target="_blank" rel="noopener">Medium</a>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // ─── CURSOR ───
+    const cur = document.getElementById('cur');
+    document.addEventListener('mousemove', e => {
+      cur.style.left = e.clientX + 'px';
+      cur.style.top  = e.clientY + 'px';
+    });
+
+    // ─── INK TRAIL ───
+    const canvas = document.getElementById('ink');
+    const ctx = canvas.getContext('2d');
+    let pts = [], blots = [], lx = 0, ly = 0, lt = 0;
+
+    function resize() {
+      canvas.width  = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    document.addEventListener('mousemove', e => {
+      const now = Date.now();
+      const dx = e.clientX - lx, dy = e.clientY - ly;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 4) return;
+      const speed = dist / Math.max(now - lt, 1);
+      pts.push({
+        x: e.clientX, y: e.clientY, px: lx, py: ly,
+        age: 0, life: 55 + Math.random() * 35,
+        w: Math.max(0.3, 2.8 - speed * 9)
+      });
+      lx = e.clientX; ly = e.clientY; lt = now;
+    });
+
+    document.addEventListener('click', e => {
+      for (let i = 0; i < 7; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = 2 + Math.random() * 5;
+        blots.push({
+          x: e.clientX + Math.cos(a) * r * 0.4,
+          y: e.clientY + Math.sin(a) * r * 0.4,
+          r: 0.8 + Math.random() * 2.5,
+          age: 0, life: 60 + Math.random() * 40
+        });
+      }
+    });
+
+    (function renderInk() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+      for (let i = pts.length - 1; i >= 0; i--) {
+        const p = pts[i]; p.age++;
+        if (p.age > p.life) { pts.splice(i, 1); continue; }
+        const t = p.age / p.life;
+        ctx.beginPath();
+        ctx.moveTo(p.px, p.py);
+        ctx.lineTo(p.x, p.y);
+        ctx.strokeStyle = `rgba(212,184,150,${Math.pow(1-t,1.8)*0.5})`;
+        ctx.lineWidth = p.w * (1 - t * 0.6);
+        ctx.stroke();
+      }
+
+      for (let i = blots.length - 1; i >= 0; i--) {
+        const b = blots[i]; b.age++;
+        if (b.age > b.life) { blots.splice(i, 1); continue; }
+        const t = b.age / b.life;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r * (1 + t * 0.4), 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(212,184,150,${Math.pow(1-t,2)*0.65})`;
+        ctx.fill();
+      }
+
+      requestAnimationFrame(renderInk);
+    })();
+
+    // ─── WORD WRAP (preserves HTML children like <br>) ───
+    function wrapWords(el, cls = 'w') {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const nodes = [];
+      let n;
+      while ((n = walker.nextNode())) nodes.push(n);
+
+      nodes.forEach(node => {
+        // skip whitespace-only nodes that aren't meaningful spaces
+        const parts = node.textContent.split(/(\s+)/);
+        if (parts.length < 2) return;
+        const frag = document.createDocumentFragment();
+        parts.forEach(p => {
+          if (/^\s+$/.test(p) || p === '') {
+            frag.appendChild(document.createTextNode(p));
+          } else {
+            const s = document.createElement('span');
+            s.className = cls;
+            s.textContent = p;
+            frag.appendChild(s);
+          }
+        });
+        node.parentNode.replaceChild(frag, node);
+      });
+    }
+
+    // ─── CHAR WRAP (for hero name) ───
+    function wrapChars(el) {
+      const text = el.textContent;
+      el.innerHTML = text.split('').map(c =>
+        c === ' '
+          ? '<span style="display:inline-block;width:0.25em">&nbsp;</span>'
+          : `<span class="ch">${c}</span>`
+      ).join('');
+    }
+
+    // ─── APPLY WORD WRAP ───
+    // Titles — full .w treatment (rotate + lift)
+    document.querySelectorAll('.proj-name, .rec-title').forEach(el => wrapWords(el, 'w'));
+
+    // Body text — lighter .w-light (font swap + color only)
+    document.querySelectorAll('.proj-desc').forEach(el => wrapWords(el, 'w-light'));
+
+    // Hero tagline
+    wrapWords(document.getElementById('htag'), 'w');
+
+    // Contact email — word level
+    wrapWords(document.getElementById('cemail'), 'w');
+
+    // ─── TYPING EFFECT → then char wrap ───
+    const nameEl = document.getElementById('hname');
+    const FULLNAME = 'Neha Mann';
+    const POOL = '0123456789ABCDEF#@!%&*';
+    let typed = 0, frames = 0;
+
+    function scramble(settled, remaining) {
+      let out = settled;
+      for (let i = 0; i < remaining; i++) out += POOL[Math.floor(Math.random() * POOL.length)];
+      return out;
+    }
+
+    function typeNext() {
+      if (typed < FULLNAME.length) {
+        frames++;
+        if (frames < 3) {
+          nameEl.textContent = scramble(FULLNAME.slice(0, typed), FULLNAME.length - typed);
+          setTimeout(typeNext, 40);
+        } else {
+          frames = 0;
+          typed++;
+          nameEl.textContent = FULLNAME.slice(0, typed);
+          if (typed < FULLNAME.length) setTimeout(typeNext, 60 + Math.random() * 60);
+          else {
+            // Typing done — split into per-character spans
+            setTimeout(() => wrapChars(nameEl), 100);
+          }
+        }
+      }
+    }
+
+    setTimeout(() => {
+      nameEl.style.opacity = '1';
+      typeNext();
+    }, 700);
+
+    // ─── SCROLL REVEAL ───
+    const rises = document.querySelectorAll('.rise');
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) { e.target.classList.add('on'); obs.unobserve(e.target); }
+      });
+    }, { threshold: 0.08 });
+    rises.forEach(el => obs.observe(el));
+
+    // ─── HERO PARALLAX ───
+    const heroInner = document.querySelector('.hero-inner');
+    window.addEventListener('scroll', () => {
+      const sy = window.scrollY, vh = window.innerHeight;
+      if (sy < vh) {
+        heroInner.style.transform = `translateY(${sy * 0.25}px)`;
+        heroInner.style.opacity = 1 - (sy / vh) * 1.2;
+      }
+    }, { passive: true });
+  </script>
+</body>
+</html>
